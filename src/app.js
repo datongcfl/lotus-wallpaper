@@ -66,7 +66,7 @@
   }
 
   function makePetalGeometry() {
-    const across = 16;
+    const across = 44;
     const along = 58;
     const vertices = [];
     const indices = [];

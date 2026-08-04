@@ -100,6 +100,13 @@ window.LotusShaders = {
       float z = rootLift + canopy + upright + edgeCup + tipCurl;
       float petalPhase2 = sin(uTime * 0.523599 + uSeed * 12.56637);
       z += (0.024 * petalPhase + 0.009 * petalPhase2) * v * (0.35 + uRing);
+      float frillSideFade = 1.0 - smoothstep(0.55, 0.95, abs(u));
+      float facing = abs(sin(uAngle));
+      float frill = (sin(u * 9.42478 + uSeed * 6.28318) * 0.022
+                  + sin(u * 15.70796 + uSeed * 9.42478) * 0.007) * pow(v, 3.0)
+                  * frillSideFade * mix(0.1, 1.0, facing);
+      z += frill * mix(0.25, 1.0, localOpen);
+      z += 0.02 * sin(u * 4.0 + uSeed * 6.28318) * sin(3.14159 * v) * mix(0.3, 1.0, localOpen);
 
       float angle = uAngle + 0.012 * petalPhase * (1.0 - 0.45 * uRing);
       vec3 forward = vec3(cos(angle), sin(angle), 0.0);
@@ -153,7 +160,7 @@ window.LotusShaders = {
       float edgeDistance = 1.0 - abs(u);
       float silhouette = smoothstep(0.0, 0.075, edgeDistance);
       float root = pow(1.0 - v, 1.7);
-      float diffuse = 0.24 + 0.76 * max(dot(normal, lightDirection), 0.0);
+      float diffuse = 0.30 + 0.70 * max(dot(normal, lightDirection), 0.0);
       float backLight = pow(max(dot(-normal, lightDirection), 0.0), 1.25);
       float rim = pow(1.0 - abs(dot(normal, viewDirection)), 2.4);
       float specular = pow(max(dot(reflect(-lightDirection, normal), viewDirection), 0.0), 42.0);
@@ -162,7 +169,7 @@ window.LotusShaders = {
       vec3 blossom = vec3(0.95, 0.34, 0.50);
       vec3 pearl = vec3(1.0, 0.77, 0.80);
       vec3 base = mix(deepRose, blossom, smoothstep(0.03, 0.65, v));
-      base = mix(base, pearl, smoothstep(0.48, 1.0, v) * (0.62 + 0.24 * abs(u)));
+      base = mix(base, pearl, smoothstep(0.48, 1.0, v) * (0.72 + 0.24 * abs(u)));
       base *= 0.94 + 0.06 * sin(vSeed * 31.0);
 
       float midrib = exp(-abs(u) * 34.0) * smoothstep(0.06, 0.34, v);
@@ -172,16 +179,34 @@ window.LotusShaders = {
       vec3 veinColor = vec3(0.63, 0.08, 0.20);
       base = mix(base, veinColor, midrib * 0.24 + sideVeins * 0.12);
 
+      float threadPhase = u * 60.0
+        + 2.2 * sin(v * 8.0 + vSeed * 6.28318)
+        + 0.7 * sin(v * 21.0 + vSeed * 12.56637);
+      float faceOn = clamp(abs(dot(normal, viewDirection)) * 2.5, 0.0, 1.0);
+      float threadAA = clamp(0.6 / (fwidth(threadPhase) + 1e-4), 0.0, 1.0) * faceOn;
+      float threadVar = 0.7 + 0.6 * fract(sin(floor(threadPhase) * 12.9898) * 43758.5453);
+      float threads = smoothstep(0.62, 0.97, sin(threadPhase * 3.14159)) * threadAA * threadVar;
+      float threadsFine = smoothstep(0.30, 0.95, sin(threadPhase * 6.28318 + v * 14.0)) * threadAA;
+
+      float micro = 0.5 + 0.5 * sin(v * 90.0 + sin(u * 11.0 + vSeed * 6.28318) * 3.0)
+                          * sin(u * 27.0 + v * 5.0);
+
+      float threadMask = smoothstep(0.02, 0.14, v) * (1.0 - smoothstep(0.92, 1.0, v));
+      base *= 1.0 + (threads * 0.22 - 0.06) * threadMask + (micro - 0.5) * 0.04 * threadMask * faceOn;
+      base = mix(base, pearl, threadsFine * 0.12 * threadMask);
+
       vec3 color = base * diffuse;
       color += pearl * backLight * (0.26 + 0.20 * (1.0 - vRing));
       color += vec3(1.0, 0.55, 0.64) * rim * 0.42;
       color += vec3(1.0, 0.88, 0.76) * specular * 0.34;
+      color += pearl * threads * 0.18 * threadMask * diffuse;
       float edgeGlow = pow(1.0 - edgeDistance, 5.0) * smoothstep(0.12, 0.58, v);
       color += vec3(1.0, 0.42, 0.55) * edgeGlow * 0.24;
 
-      float alpha = silhouette * (0.68 + root * 0.18 + rim * 0.10);
+      float alpha = silhouette * (0.55 + root * 0.18 + rim * 0.10);
       alpha *= 0.94 - 0.08 * vRing;
       alpha *= mix(0.72, 1.0, vOpen);
+      alpha *= 1.0 + (threads * 0.18 - 0.06) * threadMask;
       outColor = vec4(color * alpha, alpha);
     }
   `,

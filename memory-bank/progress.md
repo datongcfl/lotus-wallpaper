@@ -11,6 +11,9 @@
 - Added ring-delayed opening, bud geometry, bloom hold, closing motion, and pollen reveal.
 - v0.4.0: 13-second unhurried opening with 4.8-second closing, per-petal timing jitter, base-first tip lag, dual-harmonic breathing.
 - v0.4.0: convex per-ring opening curve (outer shallow bowl, inner cup) and 7 continuous rings (76 petals).
+- v0.5.0: silk filament petal texture (60-across wavy threads, per-thread variation, micro crinkle) with fwidth AA and face-on fade.
+- v0.5.0: petal-edge frill with side fade and facing gate; 44-segment tessellation; tip darkening fix (halved frill, ambient 0.30, paler tips).
+- v0.5.0: filament-forward material (candidate B) chosen by user to echo the Douyin reference gauze look.
 
 ## Validated
 
@@ -24,8 +27,9 @@
 - Live staged animation measured about 144 FPS in the current Chrome session.
 - v0.4.0 loop endpoints byte-identical at 0 and 24 seconds after all motion changes.
 - User approved v0.4.0 structure, pacing and motion via live review (2026-08-04).
+- v0.5.0 loop endpoints byte-identical at 0 and 24 seconds; detail crops free of moire, comb and shimmer.
+- User selected candidate B (filament-forward) from side-by-side crops (2026-08-05).
 
 ## Pending
 
-- v0.5 silk filament petal texture, micro crinkle, and petal-edge frill (in progress).
 - Host-specific packaging after choosing Lively Wallpaper or Wallpaper Engine.
