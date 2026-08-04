@@ -174,10 +174,10 @@
 
   function bloomAt(time) {
     const phase = (time / loopSeconds) % 1;
-    if (phase < 0.10) return 0;
-    if (phase < 0.48) return smootherstep((phase - 0.10) / 0.38);
-    if (phase < 0.75) return 1;
-    return 1 - smootherstep((phase - 0.75) / 0.25);
+    if (phase < 0.08) return 0;
+    if (phase < 0.62) return smootherstep((phase - 0.08) / 0.54);
+    if (phase < 0.80) return 1;
+    return 1 - smootherstep((phase - 0.80) / 0.20);
   }
 
   function createTexture(width, height) {
@@ -235,10 +235,13 @@
 
   const petals = [];
   const rings = [
-    { level: 0.00, count: 15, offset: 0.02 },
-    { level: 0.34, count: 13, offset: 0.25 },
-    { level: 0.66, count: 10, offset: 0.08 },
-    { level: 0.90, count: 7, offset: 0.34 }
+    { level: 0.00, count: 16, offset: 0.02 },
+    { level: 0.18, count: 14, offset: 0.15 },
+    { level: 0.36, count: 12, offset: 0.25 },
+    { level: 0.52, count: 11, offset: 0.08 },
+    { level: 0.68, count: 9, offset: 0.19 },
+    { level: 0.82, count: 8, offset: 0.34 },
+    { level: 0.94, count: 6, offset: 0.47 }
   ];
   rings.forEach((ring, ringIndex) => {
     for (let i = 0; i < ring.count; i += 1) {

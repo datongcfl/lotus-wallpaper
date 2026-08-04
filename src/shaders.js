@@ -70,9 +70,11 @@ window.LotusShaders = {
 
     const float PI = 3.14159265359;
 
-    float stagedOpen() {
-      float openStart = uRing * 0.18;
-      float openEnd = 0.68 + uRing * 0.12;
+    float stagedOpen(float v) {
+      float jitter = (fract(uSeed * 7.31) - 0.5) * 0.10;
+      float lag = v * 0.12;
+      float openStart = uRing * 0.30 + jitter + lag;
+      float openEnd = 0.62 + uRing * 0.34 + jitter * 0.5 + lag;
       return smoothstep(openStart, openEnd, uOpen);
     }
 
@@ -80,8 +82,8 @@ window.LotusShaders = {
       float u = uv.x;
       float v = uv.y;
       float petalPhase = sin(uTime * 0.261799 + uSeed * 6.28318);
-      float localOpen = stagedOpen();
-      float opening = mix(0.13 + 0.11 * uRing, 0.98 - 0.10 * uRing, localOpen);
+      float localOpen = stagedOpen(v);
+      float opening = mix(0.13 + 0.11 * uRing, 0.72 - 0.10 * uRing - 0.14 * uRing * uRing, localOpen);
       float length = mix(1.72, 0.78, uRing) * (0.97 + 0.045 * sin(uSeed * 19.0));
       float widthProfile = pow(max(sin(PI * v), 0.0), 0.68) * (1.0 - 0.10 * v);
       float halfWidth = mix(0.54, 0.22, uRing) * widthProfile;
@@ -96,7 +98,8 @@ window.LotusShaders = {
       float edgeCup = u * u * widthProfile * mix(0.15, 0.09, uRing) * mix(0.35, 1.0, localOpen);
       float tipCurl = pow(v, 4.0) * mix(0.13, 0.24, uRing) * mix(0.30, 1.0, localOpen);
       float z = rootLift + canopy + upright + edgeCup + tipCurl;
-      z += 0.018 * petalPhase * v * (0.35 + uRing);
+      float petalPhase2 = sin(uTime * 0.523599 + uSeed * 12.56637);
+      z += (0.024 * petalPhase + 0.009 * petalPhase2) * v * (0.35 + uRing);
 
       float angle = uAngle + 0.012 * petalPhase * (1.0 - 0.45 * uRing);
       vec3 forward = vec3(cos(angle), sin(angle), 0.0);
@@ -123,7 +126,7 @@ window.LotusShaders = {
       vWorldNormal = normal;
       vRing = uRing;
       vSeed = uSeed;
-      vOpen = stagedOpen();
+      vOpen = stagedOpen(aUv.y);
       gl_Position = uViewProjection * vec4(world, 1.0);
     }
   `,
