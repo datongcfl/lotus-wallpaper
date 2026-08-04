@@ -1,0 +1,266 @@
+window.LotusShaders = {
+  fullscreenVertex: `#version 300 es
+    layout(location=0) in vec2 aPosition;
+    out vec2 vUv;
+    void main() {
+      vUv = aPosition * 0.5 + 0.5;
+      gl_Position = vec4(aPosition, 0.0, 1.0);
+    }
+  `,
+
+  backgroundFragment: `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    uniform vec2 uResolution;
+    uniform float uTime;
+    out vec4 outColor;
+
+    float hash21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
+    void main() {
+      vec2 p = vUv - 0.5;
+      p.x *= uResolution.x / uResolution.y;
+      float radial = length(p * vec2(0.82, 1.0));
+      vec3 ink = vec3(0.006, 0.018, 0.014);
+      vec3 plum = vec3(0.052, 0.019, 0.036);
+      vec3 color = mix(ink, plum, smoothstep(0.9, 0.06, radial) * 0.48);
+
+      float halo = exp(-dot(p - vec2(-0.06, 0.04), p - vec2(-0.06, 0.04)) * 3.6);
+      color += vec3(0.12, 0.025, 0.052) * halo * 0.42;
+      float floorMask = smoothstep(-0.06, -0.42, p.y);
+      float radius = length(vec2(p.x, (p.y + 0.34) * 3.8));
+      float ripple = pow(0.5 + 0.5 * cos(radius * 38.0 - uTime * 0.261799), 18.0);
+      color += vec3(0.055, 0.09, 0.075) * ripple * floorMask * exp(-radius * 2.6) * 0.12;
+
+      vec2 dustGrid = (p + vec2(2.4, 1.7)) * 28.0;
+      vec2 cell = floor(dustGrid);
+      vec2 local = fract(dustGrid) - 0.5;
+      vec2 offset = vec2(hash21(cell + 3.1), hash21(cell + 17.7)) - 0.5;
+      offset *= 0.68;
+      offset.y += sin(uTime * 0.261799 + hash21(cell + 7.0) * 6.28318) * 0.035;
+      float moteSize = mix(0.025, 0.065, hash21(cell + 29.0));
+      float mote = 1.0 - smoothstep(moteSize, moteSize * 2.5, length(local - offset));
+      mote *= step(0.957, hash21(cell + 41.0));
+      float twinkle = 0.35 + 0.65 * sin(uTime * 0.523599 + hash21(cell + 7.0) * 6.28318);
+      color += vec3(0.52, 0.31, 0.22) * mote * max(twinkle, 0.0) * (1.0 - floorMask) * 0.32;
+      color *= smoothstep(1.1, 0.2, radial);
+      outColor = vec4(color, 1.0);
+    }
+  `,
+
+  petalVertex: `#version 300 es
+    precision highp float;
+    layout(location=0) in vec2 aUv;
+    uniform mat4 uViewProjection;
+    uniform float uTime;
+    uniform float uOpen;
+    uniform float uAngle;
+    uniform float uRing;
+    uniform float uSeed;
+    out vec2 vPetalUv;
+    out vec3 vWorldPosition;
+    out vec3 vWorldNormal;
+    out float vRing;
+    out float vSeed;
+    out float vOpen;
+
+    const float PI = 3.14159265359;
+
+    float stagedOpen() {
+      float openStart = uRing * 0.18;
+      float openEnd = 0.68 + uRing * 0.12;
+      return smoothstep(openStart, openEnd, uOpen);
+    }
+
+    vec3 petalPosition(vec2 uv) {
+      float u = uv.x;
+      float v = uv.y;
+      float petalPhase = sin(uTime * 0.261799 + uSeed * 6.28318);
+      float localOpen = stagedOpen();
+      float opening = mix(0.13 + 0.11 * uRing, 0.98 - 0.10 * uRing, localOpen);
+      float length = mix(1.72, 0.78, uRing) * (0.97 + 0.045 * sin(uSeed * 19.0));
+      float widthProfile = pow(max(sin(PI * v), 0.0), 0.68) * (1.0 - 0.10 * v);
+      float halfWidth = mix(0.54, 0.22, uRing) * widthProfile;
+      halfWidth *= 0.95 + 0.08 * cos(uSeed * 23.0);
+      halfWidth *= mix(0.62 + 0.08 * uRing, 1.0, localOpen);
+
+      float radial = length * v * opening;
+      radial += 0.035 * u * u * sin(PI * v) * (1.0 - uRing);
+      float rootLift = mix(0.035, 0.42, uRing);
+      float canopy = mix(0.22, 0.50, uRing) * sin(PI * v) * mix(0.60, 1.0, localOpen);
+      float upright = length * v * (1.0 - opening) * mix(0.78, 1.15, uRing);
+      float edgeCup = u * u * widthProfile * mix(0.15, 0.09, uRing) * mix(0.35, 1.0, localOpen);
+      float tipCurl = pow(v, 4.0) * mix(0.13, 0.24, uRing) * mix(0.30, 1.0, localOpen);
+      float z = rootLift + canopy + upright + edgeCup + tipCurl;
+      z += 0.018 * petalPhase * v * (0.35 + uRing);
+
+      float angle = uAngle + 0.012 * petalPhase * (1.0 - 0.45 * uRing);
+      vec3 forward = vec3(cos(angle), sin(angle), 0.0);
+      vec3 side = vec3(-sin(angle), cos(angle), 0.0);
+      vec3 world = forward * radial + side * (u * halfWidth);
+      world.z = z;
+      return world;
+    }
+
+    void main() {
+      vec3 world = petalPosition(aUv);
+      vec2 sampleUv = vec2(aUv.x, clamp(aUv.y, 0.006, 0.994));
+      float du = 0.006;
+      float dv = 0.003;
+      vec3 tangentU = petalPosition(vec2(clamp(sampleUv.x + du, -1.0, 1.0), sampleUv.y));
+      tangentU -= petalPosition(vec2(clamp(sampleUv.x - du, -1.0, 1.0), sampleUv.y));
+      vec3 tangentV = petalPosition(vec2(sampleUv.x, min(sampleUv.y + dv, 0.997)));
+      tangentV -= petalPosition(vec2(sampleUv.x, max(sampleUv.y - dv, 0.003)));
+      vec3 normal = normalize(cross(tangentV, tangentU));
+      if (normal.z < 0.0) normal *= -1.0;
+
+      vPetalUv = aUv;
+      vWorldPosition = world;
+      vWorldNormal = normal;
+      vRing = uRing;
+      vSeed = uSeed;
+      vOpen = stagedOpen();
+      gl_Position = uViewProjection * vec4(world, 1.0);
+    }
+  `,
+
+  petalFragment: `#version 300 es
+    precision highp float;
+    in vec2 vPetalUv;
+    in vec3 vWorldPosition;
+    in vec3 vWorldNormal;
+    in float vRing;
+    in float vSeed;
+    in float vOpen;
+    uniform vec3 uCameraPosition;
+    out vec4 outColor;
+
+    void main() {
+      vec3 normal = normalize(vWorldNormal);
+      if (!gl_FrontFacing) normal *= -1.0;
+      vec3 viewDirection = normalize(uCameraPosition - vWorldPosition);
+      vec3 lightDirection = normalize(vec3(-0.55, -0.38, 1.0));
+
+      float u = vPetalUv.x;
+      float v = vPetalUv.y;
+      float edgeDistance = 1.0 - abs(u);
+      float silhouette = smoothstep(0.0, 0.075, edgeDistance);
+      float root = pow(1.0 - v, 1.7);
+      float diffuse = 0.24 + 0.76 * max(dot(normal, lightDirection), 0.0);
+      float backLight = pow(max(dot(-normal, lightDirection), 0.0), 1.25);
+      float rim = pow(1.0 - abs(dot(normal, viewDirection)), 2.4);
+      float specular = pow(max(dot(reflect(-lightDirection, normal), viewDirection), 0.0), 42.0);
+
+      vec3 deepRose = vec3(0.48, 0.035, 0.135);
+      vec3 blossom = vec3(0.95, 0.34, 0.50);
+      vec3 pearl = vec3(1.0, 0.77, 0.80);
+      vec3 base = mix(deepRose, blossom, smoothstep(0.03, 0.65, v));
+      base = mix(base, pearl, smoothstep(0.48, 1.0, v) * (0.62 + 0.24 * abs(u)));
+      base *= 0.94 + 0.06 * sin(vSeed * 31.0);
+
+      float midrib = exp(-abs(u) * 34.0) * smoothstep(0.06, 0.34, v);
+      float branchWave = abs(sin((v * 9.0 - pow(abs(u), 0.72) * 4.2) * 3.14159));
+      float sideVeins = pow(1.0 - branchWave, 17.0) * smoothstep(0.08, 0.55, abs(u));
+      sideVeins *= smoothstep(0.06, 0.22, v) * (1.0 - smoothstep(0.82, 1.0, v));
+      vec3 veinColor = vec3(0.63, 0.08, 0.20);
+      base = mix(base, veinColor, midrib * 0.24 + sideVeins * 0.12);
+
+      vec3 color = base * diffuse;
+      color += pearl * backLight * (0.26 + 0.20 * (1.0 - vRing));
+      color += vec3(1.0, 0.55, 0.64) * rim * 0.42;
+      color += vec3(1.0, 0.88, 0.76) * specular * 0.34;
+      float edgeGlow = pow(1.0 - edgeDistance, 5.0) * smoothstep(0.12, 0.58, v);
+      color += vec3(1.0, 0.42, 0.55) * edgeGlow * 0.24;
+
+      float alpha = silhouette * (0.68 + root * 0.18 + rim * 0.10);
+      alpha *= 0.94 - 0.08 * vRing;
+      alpha *= mix(0.72, 1.0, vOpen);
+      outColor = vec4(color * alpha, alpha);
+    }
+  `,
+
+  pollenVertex: `#version 300 es
+    precision highp float;
+    layout(location=0) in vec4 aData;
+    uniform mat4 uViewProjection;
+    uniform float uTime;
+    uniform float uOpen;
+    uniform float uPixelRatio;
+    out float vGlow;
+    out float vBloom;
+    void main() {
+      float reveal = smoothstep(0.48, 0.82, uOpen);
+      float angle = aData.x + 0.025 * sin(uTime * 0.261799 + aData.w * 8.0);
+      float radius = aData.y * mix(0.18, 1.0, reveal);
+      vec3 world = vec3(cos(angle) * radius, sin(angle) * radius, 0.53 + aData.z);
+      world.z += 0.015 * sin(uTime * 0.523599 + aData.w * 11.0);
+      gl_Position = uViewProjection * vec4(world, 1.0);
+      gl_PointSize = (3.2 + 4.5 * aData.w) * uPixelRatio * mix(0.35, 1.0, reveal);
+      vGlow = 0.62 + 0.38 * aData.w;
+      vBloom = reveal;
+    }
+  `,
+
+  pollenFragment: `#version 300 es
+    precision highp float;
+    in float vGlow;
+    in float vBloom;
+    out vec4 outColor;
+    void main() {
+      vec2 p = gl_PointCoord * 2.0 - 1.0;
+      float d = dot(p, p);
+      if (d > 1.0) discard;
+      float alpha = smoothstep(1.0, 0.08, d) * vGlow * vBloom;
+      vec3 gold = mix(vec3(1.0, 0.48, 0.08), vec3(1.0, 0.92, 0.55), 1.0 - d);
+      outColor = vec4(gold * alpha, alpha);
+    }
+  `,
+
+  blurFragment: `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    uniform sampler2D uImage;
+    uniform vec2 uDirection;
+    uniform float uExtract;
+    out vec4 outColor;
+    void main() {
+      vec3 color = texture(uImage, vUv).rgb * 0.227027;
+      color += texture(uImage, vUv + uDirection * 1.384615).rgb * 0.316216;
+      color += texture(uImage, vUv - uDirection * 1.384615).rgb * 0.316216;
+      color += texture(uImage, vUv + uDirection * 3.230769).rgb * 0.070270;
+      color += texture(uImage, vUv - uDirection * 3.230769).rgb * 0.070270;
+      if (uExtract > 0.5) color = max(color - vec3(0.42), 0.0) * 1.45;
+      outColor = vec4(color, 1.0);
+    }
+  `,
+
+  compositeFragment: `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    uniform sampler2D uScene;
+    uniform sampler2D uBloom;
+    uniform float uTime;
+    out vec4 outColor;
+    float hash21(vec2 p) {
+      p = fract(p * vec2(123.34, 345.45));
+      p += dot(p, p + 34.345);
+      return fract(p.x * p.y);
+    }
+    void main() {
+      vec3 scene = texture(uScene, vUv).rgb;
+      vec3 bloom = texture(uBloom, vUv).rgb;
+      vec3 color = scene + bloom * 0.78;
+      vec2 p = vUv - 0.5;
+      color *= 1.0 - dot(p, p) * 0.32;
+      vec2 grainLoop = vec2(sin(uTime * 0.261799), cos(uTime * 0.261799));
+      color += (hash21(vUv * 1800.0 + grainLoop * 2.0) - 0.5) / 255.0;
+      color = 1.0 - exp(-color * 1.32);
+      color = pow(color, vec3(0.94));
+      outColor = vec4(color, 1.0);
+    }
+  `
+};

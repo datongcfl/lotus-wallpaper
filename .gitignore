@@ -1,0 +1,5 @@
+_logs/renders/
+*.log
+.DS_Store
+Thumbs.db
+
