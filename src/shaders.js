@@ -160,10 +160,16 @@ window.LotusShaders = {
       float edgeDistance = 1.0 - abs(u);
       float silhouette = smoothstep(0.0, 0.075, edgeDistance);
       float root = pow(1.0 - v, 1.7);
-      float diffuse = 0.30 + 0.70 * max(dot(normal, lightDirection), 0.0);
-      float backLight = pow(max(dot(-normal, lightDirection), 0.0), 1.25);
+      float ndl = dot(normal, lightDirection);
+      float wrap = ndl * 0.5 + 0.5;
+      float diffuse = 0.32 + 0.68 * wrap * wrap;
+      float backLight = pow(clamp(-ndl * 0.5 + 0.5, 0.0, 1.0), 1.5);
       float rim = pow(1.0 - abs(dot(normal, viewDirection)), 2.4);
       float specular = pow(max(dot(reflect(-lightDirection, normal), viewDirection), 0.0), 42.0);
+      // 次表面散射：花瓣越薄（边缘/尖端）透光越强，泛出暖红内透
+      float thin = (1.0 - smoothstep(0.0, 0.55, edgeDistance)) * mix(0.4, 1.0, v);
+      float sss = backLight * thin;
+      vec3 sssColor = vec3(0.85, 0.18, 0.30);
 
       vec3 deepRose = vec3(0.48, 0.035, 0.135);
       vec3 blossom = vec3(0.95, 0.34, 0.50);
@@ -196,6 +202,7 @@ window.LotusShaders = {
       base = mix(base, pearl, threadsFine * 0.12 * threadMask);
 
       vec3 color = base * diffuse;
+      color += sssColor * sss * 0.55;
       color += pearl * backLight * (0.26 + 0.20 * (1.0 - vRing));
       color += vec3(1.0, 0.55, 0.64) * rim * 0.42;
       color += vec3(1.0, 0.88, 0.76) * specular * 0.34;
