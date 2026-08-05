@@ -229,7 +229,10 @@ window.LotusShaders = {
       vec3 color = base * diffuse;
       color += base * 0.22;
       color *= 1.0 - 0.35 * root;
-      color += sssColor * sss * 0.55;
+      color += sssColor * sss * 0.78;
+      // 冰清透亮：极薄边缘带一层冷白透光，模拟半透明花瓣的"冰透"质感
+      color += vec3(0.95, 0.72, 0.78) * pow(1.0 - edgeDistance, 4.0)
+               * smoothstep(0.05, 0.5, v) * 0.30 * (0.5 + 0.5 * backLight);
       color += pearl * backLight * (0.26 + 0.20 * (1.0 - vRing));
       color += vec3(1.0, 0.55, 0.64) * rim * 0.42;
       color += vec3(1.0, 0.88, 0.76) * specular * 0.34;
