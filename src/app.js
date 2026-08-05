@@ -265,9 +265,9 @@
     const time = forcedTime === null ? (timestamp / 1000) % loopSeconds : forcedTime % loopSeconds;
     const loopAngle = time / loopSeconds * Math.PI * 2;
     const open = bloomAt(time);
-    const eye = [pointer.x * 0.20 + Math.sin(loopAngle) * 0.035, -4.45, 3.18 + pointer.y * 0.14];
+    const eye = [pointer.x * 0.20 + Math.sin(loopAngle) * 0.035, -4.9, 3.5 + pointer.y * 0.14];
     const projection = perspective(34 * Math.PI / 180, canvas.width / canvas.height, 0.1, 20);
-    const view = lookAt(eye, [0, 0.08, 0.50 + (1 - open) * 0.22], [0, 0, 1]);
+    const view = lookAt(eye, [0, 0.34, 0.50 + (1 - open) * 0.22], [0, 0, 1]);
     const viewProjection = multiply(projection, view);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, targets.framebuffers[0]);
