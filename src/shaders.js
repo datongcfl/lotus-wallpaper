@@ -177,6 +177,12 @@ window.LotusShaders = {
     in float vSeed;
     in float vOpen;
     uniform vec3 uCameraPosition;
+    // 次表面散射参数（Jensen wrap 模型）
+    uniform float uSssDistortion; // 光在花瓣内的环绕/散射范围
+    uniform float uSssPower;      // 衰减陡峭度
+    uniform float uSssScale;      // 整体透光强度
+    uniform float uSssAmbient;    // 环境保底光（遮蔽处的最小内透）
+    uniform vec3 uSssColor;       // 内透色
     out vec4 outColor;
 
     void main() {
@@ -196,10 +202,13 @@ window.LotusShaders = {
       float backLight = pow(clamp(-ndl * 0.5 + 0.5, 0.0, 1.0), 1.5);
       float rim = pow(1.0 - abs(dot(normal, viewDirection)), 2.4);
       float specular = pow(max(dot(reflect(-lightDirection, normal), viewDirection), 0.0), 42.0);
-      // 次表面散射：花瓣越薄（边缘/尖端）透光越强，泛出暖红内透
+      // 次表面散射：花瓣越薄（边缘/尖端）透光越强，泛出内透色
       float thin = (1.0 - smoothstep(0.0, 0.55, edgeDistance)) * mix(0.4, 1.0, v);
-      float sss = backLight * thin;
-      vec3 sssColor = vec3(0.85, 0.18, 0.30);
+      // Jensen wrap 模型：distortion 让光在花瓣内"环绕"到背光侧，power 控制衰减，ambient 保底
+      float sssWrap = clamp(dot(normal, lightDirection) + uSssDistortion, 0.0, 1.0);
+      sssWrap = mix(uSssAmbient, 1.0, sssWrap);
+      float sss = pow(sssWrap, uSssPower) * uSssScale * thin;
+      vec3 sssColor = uSssColor;
 
       vec3 deepRose = vec3(0.48, 0.035, 0.135);
       vec3 blossom = vec3(0.95, 0.34, 0.50);
@@ -243,7 +252,7 @@ window.LotusShaders = {
       float tipGlow = pow(v, 6.0) * smoothstep(0.35, 0.9, u);
       color += vec3(0.95, 0.42, 0.55) * tipGlow * 0.30;
       color *= 1.0 - 0.35 * root;
-      color += sssColor * sss * 0.78;
+      color += sssColor * sss;
       // 冰清透亮：极薄边缘带一层冷白透光，模拟半透明花瓣的"冰透"质感
       color += vec3(0.95, 0.72, 0.78) * pow(1.0 - edgeDistance, 4.0)
                * smoothstep(0.05, 0.5, v) * 0.30 * (0.5 + 0.5 * backLight);

@@ -269,7 +269,13 @@
       { key: 'eyeZ', label: '相机距离 eyeZ', min: 1.5, max: 5.5, step: 0.05 },
       { key: 'targetY', label: '注视高度 targetY', min: -1, max: 1.5, step: 0.05 }
     ];
-    fields.forEach(field => {
+    const sssFields = [
+      { key: 'sssDistortion', label: 'SSS 环绕', min: 0, max: 1, step: 0.01 },
+      { key: 'sssPower', label: 'SSS 衰减', min: 0.2, max: 6, step: 0.05 },
+      { key: 'sssScale', label: 'SSS 强度', min: 0, max: 2, step: 0.01 },
+      { key: 'sssAmbient', label: 'SSS 保底', min: 0, max: 1, step: 0.01 }
+    ];
+    function addRow(field) {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:6px';
       const label = document.createElement('span');
@@ -293,7 +299,13 @@
       row.appendChild(input);
       row.appendChild(value);
       panel.appendChild(row);
-    });
+    }
+    fields.forEach(addRow);
+    const divisor = document.createElement('div');
+    divisor.style.cssText = 'border-top:1px solid rgba(255,255,255,0.15);margin:8px 0;font-weight:600';
+    divisor.textContent = '次表面散射 SSS';
+    panel.appendChild(divisor);
+    sssFields.forEach(addRow);
     document.body.appendChild(panel);
   }
 
@@ -344,6 +356,11 @@
     gl.uniform3fv(uniform(petalProgram, 'uCameraPosition'), eye);
     gl.uniform1f(uniform(petalProgram, 'uTime'), time);
     gl.uniform1f(uniform(petalProgram, 'uOpen'), open);
+    gl.uniform1f(uniform(petalProgram, 'uSssDistortion'), debug.sssDistortion);
+    gl.uniform1f(uniform(petalProgram, 'uSssPower'), debug.sssPower);
+    gl.uniform1f(uniform(petalProgram, 'uSssScale'), debug.sssScale);
+    gl.uniform1f(uniform(petalProgram, 'uSssAmbient'), debug.sssAmbient);
+    gl.uniform3f(uniform(petalProgram, 'uSssColor'), 0.85, 0.18, 0.30);
     petals.forEach(petal => {
       gl.uniform1f(uniform(petalProgram, 'uAngle'), petal.angle);
       gl.uniform1f(uniform(petalProgram, 'uRing'), petal.ring);
@@ -410,7 +427,7 @@
     pointer.targetY = 0;
   });
 
-  const debug = { enabled: false, open: 1, eyeY: 0.7, eyeZ: 2.6, targetY: 0.15 };
+  const debug = { enabled: false, open: 1, eyeY: 0.7, eyeZ: 2.6, targetY: 0.15, sssDistortion: 0.35, sssPower: 2.0, sssScale: 0.78, sssAmbient: 0.0 };
   if (new URLSearchParams(window.location.search).get('debug') === '1') setupDebugPanel();
 
   window.__LOTUS_DEBUG__ = {
