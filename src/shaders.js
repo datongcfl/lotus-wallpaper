@@ -217,9 +217,6 @@ window.LotusShaders = {
 
       vec3 color = base * diffuse;
       color += base * 0.22;
-      // 补光（Fill）：从相机侧补柔和光，暗部不死黑、更有立体轮廓
-      float nDFill = dot(normal, normalize(vec3(0.7, 0.5, 0.6)));
-      color += base * clamp(nDFill * 0.5 + 0.5, 0.0, 1.0) * 0.20;
       color *= 1.0 - 0.35 * root;
       color += sssColor * sss * 0.55;
       color += pearl * backLight * (0.26 + 0.20 * (1.0 - vRing));
@@ -304,10 +301,6 @@ window.LotusShaders = {
       p += dot(p, p + 34.345);
       return fract(p.x * p.y);
     }
-    vec3 acesToneMap(vec3 x) {
-      // ACES 影视级近似（Narkowicz），高光柔和滚落、色彩更丰富
-      return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
-    }
     void main() {
       vec3 scene = texture(uScene, vUv).rgb;
       vec3 bloom = texture(uBloom, vUv).rgb;
@@ -316,8 +309,8 @@ window.LotusShaders = {
       color *= 1.0 - dot(p, p) * 0.32;
       vec2 grainLoop = vec2(sin(uTime * 0.261799), cos(uTime * 0.261799));
       color += (hash21(vUv * 1800.0 + grainLoop * 2.0) - 0.5) / 255.0;
-      color = acesToneMap(color);
-      color = pow(color, vec3(1.0 / 2.2));
+      color = 1.0 - exp(-color * 1.32);
+      color = pow(color, vec3(0.94));
       outColor = vec4(color, 1.0);
     }
   `
