@@ -45,12 +45,20 @@ window.LotusShaders = {
       vec2 local = fract(dustGrid) - 0.5;
       vec2 offset = vec2(hash21(cell + 3.1), hash21(cell + 17.7)) - 0.5;
       offset *= 0.68;
-      offset.y += sin(uTime * 0.261799 + hash21(cell + 7.0) * 6.28318) * 0.035;
-      float moteSize = mix(0.025, 0.065, hash21(cell + 29.0));
+      offset.y += sin(uTime * 0.261799 + hash21(cell + 7.0) * 6.28318) * 0.05;
+      float moteSize = mix(0.03, 0.08, hash21(cell + 29.0));
       float mote = 1.0 - smoothstep(moteSize, moteSize * 2.5, length(local - offset));
-      mote *= step(0.957, hash21(cell + 41.0));
+      mote *= step(0.93, hash21(cell + 41.0));
       float twinkle = 0.35 + 0.65 * sin(uTime * 0.523599 + hash21(cell + 7.0) * 6.28318);
-      color += vec3(0.52, 0.31, 0.22) * mote * max(twinkle, 0.0) * (1.0 - floorMask) * 0.32;
+      color += vec3(0.52, 0.31, 0.22) * mote * max(twinkle, 0.0) * (1.0 - floorMask) * 0.42;
+
+      // 雾气层：大尺度柔和明暗缓慢流动，增加纵深与氛围；越靠近花越淡以突出主体
+      float mist = 0.5 + 0.28 * sin(p.y * 2.2 + uTime * 0.05)
+                       + 0.18 * sin(p.x * 3.1 - uTime * 0.035 + p.y * 1.7)
+                       + 0.12 * sin((p.x + p.y) * 5.0 + uTime * 0.06);
+      mist *= 0.5 + 0.5 * exp(-radial * radial * 1.2);
+      color += vec3(0.05, 0.09, 0.10) * mist * 0.16;
+
       color *= smoothstep(1.15, 0.30, radial);
       outColor = vec4(color, 1.0);
     }
