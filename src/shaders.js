@@ -13,6 +13,7 @@ window.LotusShaders = {
     in vec2 vUv;
     uniform vec2 uResolution;
     uniform float uTime;
+    uniform float uOpen;
     out vec4 outColor;
 
     float hash21(vec2 p) {
@@ -28,8 +29,9 @@ window.LotusShaders = {
       vec3 ink = vec3(0.004, 0.014, 0.016);
       vec3 plum = vec3(0.030, 0.055, 0.060);
       vec3 color = mix(ink, plum, smoothstep(0.9, 0.06, radial) * 0.55);
-      // 花心后方柔和的冷色光晕，作暖粉花朵的视觉焦点
-      color += vec3(0.05, 0.10, 0.11) * exp(-radial * radial * 2.6) * 0.5;
+      // 花心后方柔和的冷色光晕，随花开合呼吸（开时更亮、合时收敛）
+      float haloBreathe = mix(0.35, 1.0, uOpen);
+      color += vec3(0.05, 0.10, 0.11) * exp(-radial * radial * 2.6) * 0.5 * haloBreathe;
 
       float halo = exp(-dot(p - vec2(-0.06, 0.04), p - vec2(-0.06, 0.04)) * 3.6);
       color += vec3(0.12, 0.025, 0.052) * halo * 0.42;

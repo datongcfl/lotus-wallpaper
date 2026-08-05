@@ -277,6 +277,7 @@
     gl.useProgram(backgroundProgram);
     gl.uniform2f(uniform(backgroundProgram, 'uResolution'), canvas.width, canvas.height);
     gl.uniform1f(uniform(backgroundProgram, 'uTime'), time);
+    gl.uniform1f(uniform(backgroundProgram, 'uOpen'), open);
     drawFullscreen(backgroundProgram);
     gl.clear(gl.DEPTH_BUFFER_BIT);
 
