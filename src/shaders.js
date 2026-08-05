@@ -84,11 +84,17 @@ window.LotusShaders = {
     const float PI = 3.14159265359;
 
     float stagedOpen(float v) {
-      float jitter = (fract(uSeed * 7.31) - 0.5) * 0.10;
-      float lag = v * 0.12;
+      float jitter = (fract(uSeed * 917.31) - 0.5) * 0.22;
+      float lag = v * 0.16;
       float openStart = uRing * 0.30 + jitter + lag;
       float openEnd = 0.62 + uRing * 0.34 + jitter * 0.5 + lag;
-      return smoothstep(openStart, openEnd, uOpen);
+      float t = smoothstep(openStart, openEnd, uOpen);
+      // 每片花瓣用不同的缓动指数，打破"同步机械"的展开感
+      float ease = mix(2.0, 3.6, fract(uSeed * 11.3));
+      float organic = pow(t, ease);
+      // 开合过程中的轻微"呼吸"颤动，随盛开逐渐安定
+      organic *= 1.0 + 0.03 * sin(uTime * 0.7 + uSeed * 43.0) * (1.0 - organic);
+      return clamp(organic, 0.0, 1.0);
     }
 
     vec3 petalPosition(vec2 uv) {
