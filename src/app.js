@@ -313,10 +313,10 @@
     } else {
       eye = [
         pointer.x * 0.20 + Math.sin(loopAngle) * 0.035,
-        (1 - open) * -3.2 + open * 0.7,
-        (1 - open) * 3.9 + open * 2.6
+        (1 - open) * -3.2 + open * -1.4,
+        (1 - open) * 3.9 + open * 4.3
       ];
-      cameraTarget = [0, (1 - open) * 0.34 + open * 0.15, 0.50 + (1 - open) * 0.22];
+      cameraTarget = [0, (1 - open) * 0.34 + open * -0.15, 0.50 + (1 - open) * 0.22];
     }
     const projection = perspective(34 * Math.PI / 180, canvas.width / canvas.height, 0.1, 20);
     const view = lookAt(eye, cameraTarget, [0, 0, 1]);
