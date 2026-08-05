@@ -228,10 +228,10 @@ window.LotusShaders = {
       // 层明度递进(解决花心糊层):内层(ring≈0)更暗更浓,外层更浅,
       // 由内到外形成可控的明度阶梯,让多层叠加既厚重又可辨
       float ringLift = smoothstep(0.0, 0.55, vRing);
-      float layerDepth = mix(0.58, 1.0, ringLift);
+      float layerDepth = mix(0.80, 1.0, ringLift);
       base *= layerDepth;
       vec3 darkCore = vec3(0.30, 0.02, 0.09);
-      base = mix(base, darkCore, (1.0 - ringLift) * 0.55);
+      base = mix(base, darkCore, (1.0 - ringLift) * 0.32);
       // 每片花瓣独立的明暗/冷暖变化，打破"每片都一样"的规则感
       float petalTone = 0.86 + 0.28 * fract(sin(vSeed * 12.9898) * 43758.5453);
       base *= petalTone;
@@ -307,7 +307,9 @@ window.LotusShaders = {
     out float vGlow;
     out float vBloom;
     void main() {
-      float reveal = smoothstep(0.48, 0.82, uOpen);
+      // 花蕊随花瓣同步展开:在花瓣盛开中段(open 0.22)开始生长,0.68 展齐,
+      // 与 petals 0.10~0.72 的展开节奏贴合,不再滞后
+      float reveal = smoothstep(0.22, 0.68, uOpen);
       float angle = aData.x + 0.025 * sin(uTime * 0.261799 + aData.w * 8.0);
       float radius = aData.y * mix(0.18, 1.0, reveal);
       vec3 world = vec3(cos(angle) * radius, sin(angle) * radius, 0.53 + aData.z);
