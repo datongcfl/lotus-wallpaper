@@ -267,11 +267,11 @@
     const open = bloomAt(time);
     const eye = [
       pointer.x * 0.20 + Math.sin(loopAngle) * 0.035,
-      (1 - open) * -3.2 + open * 1.7,
-      (1 - open) * 3.9 + open * 2.1
+      (1 - open) * -3.2 + open * 0.7,
+      (1 - open) * 3.9 + open * 2.6
     ];
     const projection = perspective(34 * Math.PI / 180, canvas.width / canvas.height, 0.1, 20);
-    const view = lookAt(eye, [0, (1 - open) * 0.34 + open * 0.05, 0.50 + (1 - open) * 0.22], [0, 0, 1]);
+    const view = lookAt(eye, [0, (1 - open) * 0.34 + open * 0.15, 0.50 + (1 - open) * 0.22], [0, 0, 1]);
     const viewProjection = multiply(projection, view);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, targets.framebuffers[0]);
