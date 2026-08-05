@@ -15,7 +15,7 @@
   }
 
   const shaders = window.LotusShaders;
-  const loopSeconds = 24;
+  const loopSeconds = 30;
   const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
   const timeParameter = new URLSearchParams(window.location.search).get('time');
   let forcedTime = timeParameter === null ? null : Number(timeParameter);
@@ -174,10 +174,10 @@
 
   function bloomAt(time) {
     const phase = (time / loopSeconds) % 1;
-    if (phase < 0.08) return 0;
-    if (phase < 0.62) return smootherstep((phase - 0.08) / 0.54);
-    if (phase < 0.80) return 1;
-    return 1 - smootherstep((phase - 0.80) / 0.20);
+    if (phase < 0.10) return 0;
+    if (phase < 0.72) return smootherstep((phase - 0.10) / 0.62);
+    if (phase < 0.86) return 1;
+    return 1 - smootherstep((phase - 0.86) / 0.14);
   }
 
   function createTexture(width, height) {
