@@ -87,8 +87,13 @@ window.LotusShaders = {
       float localOpen = stagedOpen(v);
       float opening = mix(0.13 + 0.11 * uRing, 0.72 - 0.10 * uRing - 0.14 * uRing * uRing, localOpen);
       float length = mix(1.72, 0.78, uRing) * (0.97 + 0.045 * sin(uSeed * 19.0));
-      float widthProfile = pow(max(sin(PI * v), 0.0), 0.68) * (1.0 - 0.10 * v);
-      float halfWidth = mix(0.54, 0.22, uRing) * widthProfile;
+      // 形状变体：按 uSeed 选 3 种轮廓（宽圆/尖长/窄卷），打破"每片一样"
+      float shape = floor(uSeed * 3.0);
+      float wide = shape < 1.0 ? 1.10 : (shape < 2.0 ? 1.0 : 0.82);
+      float taper = shape < 1.0 ? 0.0 : (shape < 2.0 ? 0.15 : 0.35);
+      float curliness = shape < 1.0 ? 0.8 : (shape < 2.0 ? 1.0 : 1.35);
+      float widthProfile = pow(max(sin(PI * v), 0.0), 0.68) * (1.0 - 0.10 * v) * (1.0 - taper * v * v);
+      float halfWidth = mix(0.54, 0.22, uRing) * widthProfile * wide;
       halfWidth *= 0.95 + 0.08 * cos(uSeed * 23.0);
       halfWidth *= mix(0.62 + 0.08 * uRing, 1.0, localOpen);
       // 边缘波浪：按 v 起伏，打破光滑笔直的轮廓，更接近真花瓣
@@ -101,8 +106,8 @@ window.LotusShaders = {
       float rootLift = mix(0.035, 0.42, uRing);
       float canopy = mix(0.22, 0.50, uRing) * sin(PI * v) * mix(0.60, 1.0, localOpen);
       float upright = length * v * (1.0 - opening) * mix(0.78, 1.15, uRing);
-      float edgeCup = u * u * widthProfile * mix(0.15, 0.09, uRing) * mix(0.35, 1.0, localOpen);
-      float tipCurl = pow(v, 4.0) * mix(0.16, 0.30, uRing) * mix(0.30, 1.0, localOpen);
+      float edgeCup = u * u * widthProfile * mix(0.15, 0.09, uRing) * mix(0.35, 1.0, localOpen) * curliness;
+      float tipCurl = pow(v, 4.0) * mix(0.16, 0.30, uRing) * mix(0.30, 1.0, localOpen) * curliness;
       float z = rootLift + canopy + upright + edgeCup + tipCurl;
       float petalPhase2 = sin(uTime * 0.523599 + uSeed * 12.56637);
       z += (0.024 * petalPhase + 0.009 * petalPhase2) * v * (0.35 + uRing);
