@@ -219,7 +219,7 @@ window.LotusShaders = {
       color += base * 0.22;
       // 补光（Fill）：从相机侧补柔和光，暗部不死黑、更有立体轮廓
       float nDFill = dot(normal, normalize(vec3(0.7, 0.5, 0.6)));
-      color += base * clamp(nDFill * 0.5 + 0.5, 0.0, 1.0) * 0.20;
+      color += base * clamp(nDFill * 0.5 + 0.5, 0.0, 1.0) * 0.13;
       color *= 1.0 - 0.35 * root;
       color += sssColor * sss * 0.55;
       color += pearl * backLight * (0.26 + 0.20 * (1.0 - vRing));
@@ -317,6 +317,9 @@ window.LotusShaders = {
       vec2 grainLoop = vec2(sin(uTime * 0.261799), cos(uTime * 0.261799));
       color += (hash21(vUv * 1800.0 + grainLoop * 2.0) - 0.5) / 255.0;
       color = acesToneMap(color);
+      // 略降饱和度，让 ACES 更克制、不"重"
+      float acLum = dot(color, vec3(0.2126, 0.7152, 0.0722));
+      color = mix(vec3(acLum), color, 0.82);
       color = pow(color, vec3(1.0 / 2.2));
       outColor = vec4(color, 1.0);
     }
