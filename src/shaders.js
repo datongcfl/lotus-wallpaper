@@ -25,9 +25,11 @@ window.LotusShaders = {
       vec2 p = vUv - 0.5;
       p.x *= uResolution.x / uResolution.y;
       float radial = length(p * vec2(0.82, 1.0));
-      vec3 ink = vec3(0.006, 0.018, 0.014);
-      vec3 plum = vec3(0.052, 0.019, 0.036);
-      vec3 color = mix(ink, plum, smoothstep(0.9, 0.06, radial) * 0.48);
+      vec3 ink = vec3(0.004, 0.014, 0.016);
+      vec3 plum = vec3(0.030, 0.055, 0.060);
+      vec3 color = mix(ink, plum, smoothstep(0.9, 0.06, radial) * 0.55);
+      // 花心后方柔和的冷色光晕，作暖粉花朵的视觉焦点
+      color += vec3(0.05, 0.10, 0.11) * exp(-radial * radial * 2.6) * 0.5;
 
       float halo = exp(-dot(p - vec2(-0.06, 0.04), p - vec2(-0.06, 0.04)) * 3.6);
       color += vec3(0.12, 0.025, 0.052) * halo * 0.42;
@@ -47,7 +49,7 @@ window.LotusShaders = {
       mote *= step(0.957, hash21(cell + 41.0));
       float twinkle = 0.35 + 0.65 * sin(uTime * 0.523599 + hash21(cell + 7.0) * 6.28318);
       color += vec3(0.52, 0.31, 0.22) * mote * max(twinkle, 0.0) * (1.0 - floorMask) * 0.32;
-      color *= smoothstep(1.1, 0.2, radial);
+      color *= smoothstep(1.15, 0.30, radial);
       outColor = vec4(color, 1.0);
     }
   `,
