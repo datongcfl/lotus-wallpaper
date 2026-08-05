@@ -84,10 +84,10 @@ window.LotusShaders = {
     const float PI = 3.14159265359;
 
     float stagedOpen(float v) {
-      float jitter = (fract(uSeed * 917.31) - 0.5) * 0.22;
-      float lag = v * 0.16;
-      float openStart = uRing * 0.30 + jitter + lag;
-      float openEnd = 0.62 + uRing * 0.34 + jitter * 0.5 + lag;
+      float jitter = (fract(uSeed * 917.31) - 0.5) * 0.30;
+      float lag = v * 0.18;
+      float openStart = uRing * 0.42 + jitter + lag;
+      float openEnd = 0.62 + uRing * 0.42 + jitter * 0.5 + lag;
       float t = smoothstep(openStart, openEnd, uOpen);
       // 每片花瓣用不同的缓动指数，打破"同步机械"的展开感
       float ease = mix(2.0, 3.6, fract(uSeed * 11.3));
@@ -118,7 +118,9 @@ window.LotusShaders = {
                            + 0.03 * sin(v * PI * 9.0 + uSeed * 12.56637 + 1.7);
       halfWidth *= edgeWave * mix(0.6, 1.0, localOpen);
 
-      float radial = length * v * opening;
+      // 整朵花缓慢的呼吸胀缩：让整体轮廓轻缓伸缩（约21秒一周），而非仅花瓣展开
+      float breath = 1.0 + 0.03 * sin(uTime * 0.30) + 0.008 * sin(uTime * 0.60 + uSeed * 6.28318);
+      float radial = length * v * opening * breath;
       radial += 0.035 * u * u * sin(PI * v) * (1.0 - uRing);
       float rootLift = mix(0.035, 0.42, uRing);
       float canopy = mix(0.22, 0.50, uRing) * sin(PI * v) * mix(0.60, 1.0, localOpen);
