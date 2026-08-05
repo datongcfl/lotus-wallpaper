@@ -304,7 +304,7 @@ window.LotusShaders = {
       color += texture(uImage, vUv - uDirection * 1.384615).rgb * 0.316216;
       color += texture(uImage, vUv + uDirection * 3.230769).rgb * 0.070270;
       color += texture(uImage, vUv - uDirection * 3.230769).rgb * 0.070270;
-      if (uExtract > 0.5) color = max(color - vec3(0.42), 0.0) * 1.45;
+      if (uExtract > 0.5) color = max(color - vec3(0.30), 0.0) * 1.6;
       outColor = vec4(color, 1.0);
     }
   `,
@@ -324,7 +324,7 @@ window.LotusShaders = {
     void main() {
       vec3 scene = texture(uScene, vUv).rgb;
       vec3 bloom = texture(uBloom, vUv).rgb;
-      vec3 color = scene + bloom * 0.78;
+      vec3 color = scene + bloom * 1.0;
       vec2 p = vUv - 0.5;
       color *= 1.0 - dot(p, p) * 0.32;
       vec2 grainLoop = vec2(sin(uTime * 0.261799), cos(uTime * 0.261799));
