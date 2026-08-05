@@ -91,6 +91,10 @@ window.LotusShaders = {
       float halfWidth = mix(0.54, 0.22, uRing) * widthProfile;
       halfWidth *= 0.95 + 0.08 * cos(uSeed * 23.0);
       halfWidth *= mix(0.62 + 0.08 * uRing, 1.0, localOpen);
+      // 边缘波浪：按 v 起伏，打破光滑笔直的轮廓，更接近真花瓣
+      float edgeWave = 1.0 + 0.07 * sin(v * PI * 5.0 + uSeed * 6.28318)
+                           + 0.03 * sin(v * PI * 9.0 + uSeed * 12.56637 + 1.7);
+      halfWidth *= edgeWave * mix(0.6, 1.0, localOpen);
 
       float radial = length * v * opening;
       radial += 0.035 * u * u * sin(PI * v) * (1.0 - uRing);
@@ -98,7 +102,7 @@ window.LotusShaders = {
       float canopy = mix(0.22, 0.50, uRing) * sin(PI * v) * mix(0.60, 1.0, localOpen);
       float upright = length * v * (1.0 - opening) * mix(0.78, 1.15, uRing);
       float edgeCup = u * u * widthProfile * mix(0.15, 0.09, uRing) * mix(0.35, 1.0, localOpen);
-      float tipCurl = pow(v, 4.0) * mix(0.13, 0.24, uRing) * mix(0.30, 1.0, localOpen);
+      float tipCurl = pow(v, 4.0) * mix(0.16, 0.30, uRing) * mix(0.30, 1.0, localOpen);
       float z = rootLift + canopy + upright + edgeCup + tipCurl;
       float petalPhase2 = sin(uTime * 0.523599 + uSeed * 12.56637);
       z += (0.024 * petalPhase + 0.009 * petalPhase2) * v * (0.35 + uRing);
