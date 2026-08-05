@@ -258,20 +258,68 @@
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
 
+  function setupDebugPanel() {
+    debug.enabled = true;
+    const panel = document.createElement('div');
+    panel.style.cssText = 'position:fixed;top:12px;left:12px;z-index:99;background:rgba(10,14,16,0.78);border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:12px 14px;color:#e8eef0;font:12px/1.6 system-ui,sans-serif;width:230px;backdrop-filter:blur(4px);';
+    panel.innerHTML = '<div style="font-weight:600;margin-bottom:8px">镜头调试</div>';
+    const fields = [
+      { key: 'open', label: '盛开度 open', min: 0, max: 1, step: 0.01 },
+      { key: 'eyeY', label: '相机高度 eyeY', min: -4.5, max: 2.5, step: 0.05 },
+      { key: 'eyeZ', label: '相机距离 eyeZ', min: 1.5, max: 5.5, step: 0.05 },
+      { key: 'targetY', label: '注视高度 targetY', min: -1, max: 1.5, step: 0.05 }
+    ];
+    fields.forEach(field => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:6px';
+      const label = document.createElement('span');
+      label.style.cssText = 'flex:0 0 92px;opacity:0.85';
+      label.textContent = field.label;
+      const input = document.createElement('input');
+      input.type = 'range';
+      input.min = field.min;
+      input.max = field.max;
+      input.step = field.step;
+      input.value = debug[field.key];
+      input.style.cssText = 'flex:1';
+      const value = document.createElement('span');
+      value.style.cssText = 'flex:0 0 44px;text-align:right;font-variant-numeric:tabular-nums';
+      value.textContent = Number(debug[field.key]).toFixed(2);
+      input.addEventListener('input', () => {
+        debug[field.key] = Number(input.value);
+        value.textContent = Number(input.value).toFixed(2);
+      });
+      row.appendChild(label);
+      row.appendChild(input);
+      row.appendChild(value);
+      panel.appendChild(row);
+    });
+    document.body.appendChild(panel);
+  }
+
   function render(timestamp) {
     resize();
     pointer.x += (pointer.targetX - pointer.x) * 0.035;
     pointer.y += (pointer.targetY - pointer.y) * 0.035;
     const time = forcedTime === null ? (timestamp / 1000) % loopSeconds : forcedTime % loopSeconds;
     const loopAngle = time / loopSeconds * Math.PI * 2;
-    const open = bloomAt(time);
-    const eye = [
-      pointer.x * 0.20 + Math.sin(loopAngle) * 0.035,
-      (1 - open) * -3.2 + open * 0.7,
-      (1 - open) * 3.9 + open * 2.6
-    ];
+    let open = bloomAt(time);
+    let eye;
+    let cameraTarget;
+    if (debug.enabled) {
+      open = debug.open;
+      eye = [pointer.x * 0.20, debug.eyeY, debug.eyeZ];
+      cameraTarget = [0, debug.targetY, 0.5];
+    } else {
+      eye = [
+        pointer.x * 0.20 + Math.sin(loopAngle) * 0.035,
+        (1 - open) * -3.2 + open * 0.7,
+        (1 - open) * 3.9 + open * 2.6
+      ];
+      cameraTarget = [0, (1 - open) * 0.34 + open * 0.15, 0.50 + (1 - open) * 0.22];
+    }
     const projection = perspective(34 * Math.PI / 180, canvas.width / canvas.height, 0.1, 20);
-    const view = lookAt(eye, [0, (1 - open) * 0.34 + open * 0.15, 0.50 + (1 - open) * 0.22], [0, 0, 1]);
+    const view = lookAt(eye, cameraTarget, [0, 0, 1]);
     const viewProjection = multiply(projection, view);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, targets.framebuffers[0]);
@@ -361,6 +409,9 @@
     pointer.targetX = 0;
     pointer.targetY = 0;
   });
+
+  const debug = { enabled: false, open: 1, eyeY: 0.7, eyeZ: 2.6, targetY: 0.15 };
+  if (new URLSearchParams(window.location.search).get('debug') === '1') setupDebugPanel();
 
   window.__LOTUS_DEBUG__ = {
     ready: false,
