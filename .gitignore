@@ -3,3 +3,6 @@ _logs/renders/
 .DS_Store
 Thumbs.db
 
+# 第三方 Shadertoy 参考实现,不进入公开仓库
+reference-sdf-lotus.html
+

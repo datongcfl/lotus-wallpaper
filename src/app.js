@@ -368,14 +368,15 @@
       gl.drawElements(gl.TRIANGLES, petalsGeometry.count, gl.UNSIGNED_SHORT, 0);
     });
 
-    gl.disable(gl.DEPTH_TEST);
-    gl.useProgram(pollenProgram);
-    gl.bindVertexArray(pollenGeometry.vao);
-    gl.uniformMatrix4fv(uniform(pollenProgram, 'uViewProjection'), false, viewProjection);
-    gl.uniform1f(uniform(pollenProgram, 'uTime'), time);
-    gl.uniform1f(uniform(pollenProgram, 'uOpen'), open);
-    gl.uniform1f(uniform(pollenProgram, 'uPixelRatio'), Math.min(window.devicePixelRatio || 1, 1.5));
-    gl.drawArrays(gl.POINTS, 0, pollenGeometry.count);
+    // 花蕊已关闭:不绘制花粉
+    // gl.disable(gl.DEPTH_TEST);
+    // gl.useProgram(pollenProgram);
+    // gl.bindVertexArray(pollenGeometry.vao);
+    // gl.uniformMatrix4fv(uniform(pollenProgram, 'uViewProjection'), false, viewProjection);
+    // gl.uniform1f(uniform(pollenProgram, 'uTime'), time);
+    // gl.uniform1f(uniform(pollenProgram, 'uOpen'), open);
+    // gl.uniform1f(uniform(pollenProgram, 'uPixelRatio'), Math.min(window.devicePixelRatio || 1, 1.5));
+    // gl.drawArrays(gl.POINTS, 0, pollenGeometry.count);
 
     gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, targets.framebuffers[1]);

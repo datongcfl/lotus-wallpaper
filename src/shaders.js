@@ -39,19 +39,22 @@ window.LotusShaders = {
       float floorMask = smoothstep(-0.06, -0.42, p.y);
       float radius = length(vec2(p.x, (p.y + 0.34) * 3.8));
       float ripple = pow(0.5 + 0.5 * cos(radius * 38.0 - uTime * 0.261799), 18.0);
-      color += vec3(0.055, 0.09, 0.075) * ripple * floorMask * exp(-radius * 2.6) * 0.12;
+      // 未盛开时水面涟漪更清晰起伏,盛开后趋于平静
+      float rippleStrength = mix(0.30, 0.12, smoothstep(0.0, 0.5, uOpen));
+      color += vec3(0.055, 0.09, 0.075) * ripple * floorMask * exp(-radius * 2.6) * rippleStrength;
 
-      vec2 dustGrid = (p + vec2(2.4, 1.7)) * 28.0;
-      vec2 cell = floor(dustGrid);
-      vec2 local = fract(dustGrid) - 0.5;
-      vec2 offset = vec2(hash21(cell + 3.1), hash21(cell + 17.7)) - 0.5;
-      offset *= 0.68;
-      offset.y += sin(uTime * 0.261799 + hash21(cell + 7.0) * 6.28318) * 0.05;
-      float moteSize = mix(0.03, 0.08, hash21(cell + 29.0));
-      float mote = 1.0 - smoothstep(moteSize, moteSize * 2.5, length(local - offset));
-      mote *= step(0.93, hash21(cell + 41.0));
-      float twinkle = 0.35 + 0.65 * sin(uTime * 0.523599 + hash21(cell + 7.0) * 6.28318);
-      color += vec3(0.52, 0.31, 0.22) * mote * max(twinkle, 0.0) * (1.0 - floorMask) * 0.42;
+      // 背景金色浮尘已移除
+      // vec2 dustGrid = (p + vec2(2.4, 1.7)) * 28.0;
+      // vec2 cell = floor(dustGrid);
+      // vec2 local = fract(dustGrid) - 0.5;
+      // vec2 offset = vec2(hash21(cell + 3.1), hash21(cell + 17.7)) - 0.5;
+      // offset *= 0.68;
+      // offset.y += sin(uTime * 0.261799 + hash21(cell + 7.0) * 6.28318) * 0.05;
+      // float moteSize = mix(0.03, 0.08, hash21(cell + 29.0));
+      // float mote = 1.0 - smoothstep(moteSize, moteSize * 2.5, length(local - offset));
+      // mote *= step(0.93, hash21(cell + 41.0));
+      // float twinkle = 0.35 + 0.65 * sin(uTime * 0.523599 + hash21(cell + 7.0) * 6.28318);
+      // color += vec3(0.52, 0.31, 0.22) * mote * max(twinkle, 0.0) * (1.0 - floorMask) * 0.42;
 
       // 雾气层：大尺度柔和明暗缓慢流动，增加纵深与氛围；越靠近花越淡以突出主体
       float mist = 0.5 + 0.28 * sin(p.y * 2.2 + uTime * 0.05)
@@ -152,6 +155,11 @@ window.LotusShaders = {
       vec3 side = vec3(-sin(angle), cos(angle), 0.0);
       vec3 world = forward * radial + side * (u * halfWidth);
       world.z = z;
+      // 花苞轻荡:未盛开时花苞在水面轻微漂浮(纵向呼吸为主),盛开后趋于稳定;
+      // 横向摆动刻意收敛,避免花整体左右偏荡带来"单方向偏"感
+      float sway = 1.0 - smoothstep(0.0, 0.45, localOpen);
+      world.y += (0.04 * sin(uTime * 0.35 + 1.3) + 0.012 * sin(uTime * 0.6 + uSeed * 6.28318)) * sway;
+      world.z += 0.02 * sin(uTime * 0.5 + uSeed * 3.0) * sway;
       return world;
     }
 
