@@ -225,6 +225,13 @@ window.LotusShaders = {
       vec3 base = mix(deepRose, blossom, smoothstep(0.03, 0.65, v));
       base = mix(base, pearl, smoothstep(0.48, 1.0, v) * (0.72 + 0.24 * abs(u)));
       base *= 0.94 + 0.06 * sin(vSeed * 31.0);
+      // 层明度递进(解决花心糊层):内层(ring≈0)更暗更浓,外层更浅,
+      // 由内到外形成可控的明度阶梯,让多层叠加既厚重又可辨
+      float ringLift = smoothstep(0.0, 0.55, vRing);
+      float layerDepth = mix(0.58, 1.0, ringLift);
+      base *= layerDepth;
+      vec3 darkCore = vec3(0.30, 0.02, 0.09);
+      base = mix(base, darkCore, (1.0 - ringLift) * 0.55);
       // 每片花瓣独立的明暗/冷暖变化，打破"每片都一样"的规则感
       float petalTone = 0.86 + 0.28 * fract(sin(vSeed * 12.9898) * 43758.5453);
       base *= petalTone;
@@ -262,15 +269,25 @@ window.LotusShaders = {
       color += vec3(0.95, 0.42, 0.55) * tipGlow * 0.30;
       color *= 1.0 - 0.35 * root;
       color += sssColor * sss;
-      // 冰清透亮：极薄边缘带一层冷白透光，模拟半透明花瓣的"冰透"质感
-      color += vec3(0.95, 0.72, 0.78) * pow(1.0 - edgeDistance, 4.0)
-               * smoothstep(0.05, 0.5, v) * 0.30 * (0.5 + 0.5 * backLight);
+      // 菲涅尔边缘透射（借鉴薄型透光花瓣）：视线越接近掠射角、花瓣越薄处，
+      // 越透出冷白"冰透"内光；每片花瓣带各自透光强弱变化，避免规则感
+      float fresnel = pow(1.0 - abs(dot(normal, viewDirection)), 1.8);
+      float edgeTransmission = fresnel * pow(1.0 - edgeDistance, 3.0)
+                               * smoothstep(0.05, 0.5, v)
+                               * (0.5 + 0.5 * backLight)
+                               * mix(0.15, 1.0, ringLift);
+      float perPetalOpacity = 0.72 + 0.56 * fract(sin(vSeed * 733.93) * 43758.5453);
+      vec3 icy = mix(vec3(0.95, 0.72, 0.78), pearl, 0.35);
+      color += icy * edgeTransmission * (0.22 + 0.30 * perPetalOpacity);
       color += pearl * backLight * (0.26 + 0.20 * (1.0 - vRing));
       color += vec3(1.0, 0.55, 0.64) * rim * 0.42;
       color += vec3(1.0, 0.88, 0.76) * specular * 0.34;
       color += pearl * threads * 0.18 * threadMask * diffuse;
       float edgeGlow = pow(1.0 - edgeDistance, 5.0) * smoothstep(0.12, 0.58, v);
       color += vec3(1.0, 0.42, 0.55) * edgeGlow * 0.24;
+      // 层界锐化:花心内层每片花瓣边缘压暗,强化层与层边界,单片可辨
+      float ringEdge = pow(1.0 - edgeDistance, 2.8) * (1.0 - ringLift);
+      color *= 1.0 - ringEdge * 0.30;
 
       float alpha = silhouette * (0.55 + root * 0.18 + rim * 0.10);
       alpha *= 0.94 - 0.08 * vRing;
