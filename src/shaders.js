@@ -177,6 +177,9 @@ window.LotusShaders = {
       vec3 base = mix(deepRose, blossom, smoothstep(0.03, 0.65, v));
       base = mix(base, pearl, smoothstep(0.48, 1.0, v) * (0.72 + 0.24 * abs(u)));
       base *= 0.94 + 0.06 * sin(vSeed * 31.0);
+      // 每片花瓣独立的明暗/冷暖变化，打破"每片都一样"的规则感
+      float petalTone = 0.86 + 0.28 * fract(sin(vSeed * 12.9898) * 43758.5453);
+      base *= petalTone;
 
       float midrib = exp(-abs(u) * 34.0) * smoothstep(0.06, 0.34, v);
       float branchWave = abs(sin((v * 9.0 - pow(abs(u), 0.72) * 4.2) * 3.14159));
@@ -202,6 +205,8 @@ window.LotusShaders = {
       base = mix(base, pearl, threadsFine * 0.12 * threadMask);
 
       vec3 color = base * diffuse;
+      color += base * 0.22;
+      color *= 1.0 - 0.35 * root;
       color += sssColor * sss * 0.55;
       color += pearl * backLight * (0.26 + 0.20 * (1.0 - vRing));
       color += vec3(1.0, 0.55, 0.64) * rim * 0.42;
