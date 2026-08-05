@@ -228,6 +228,12 @@ window.LotusShaders = {
 
       vec3 color = base * diffuse;
       color += base * 0.22;
+      // 半球环境光：上方偏冷(天空)、下方偏暖(水面)，让暗部带柔和渐变而非死黑
+      float hemi = normal.y * 0.5 + 0.5;
+      color += mix(vec3(0.16, 0.06, 0.09), vec3(0.10, 0.14, 0.16), hemi) * base * 0.18;
+      // 花瓣尖端提亮：像真莲花一样，尖端在光线里微微透亮
+      float tipGlow = pow(v, 6.0) * smoothstep(0.35, 0.9, u);
+      color += vec3(0.95, 0.42, 0.55) * tipGlow * 0.30;
       color *= 1.0 - 0.35 * root;
       color += sssColor * sss * 0.78;
       // 冰清透亮：极薄边缘带一层冷白透光，模拟半透明花瓣的"冰透"质感
