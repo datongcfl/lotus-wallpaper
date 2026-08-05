@@ -110,6 +110,11 @@ window.LotusShaders = {
       float taper = shape < 1.0 ? 0.0 : (shape < 2.0 ? 0.15 : 0.35);
       float curliness = shape < 1.0 ? 0.8 : (shape < 2.0 ? 1.0 : 1.35);
       float widthProfile = pow(max(sin(PI * v), 0.0), 0.68) * (1.0 - 0.10 * v) * (1.0 - taper * v * v);
+      // A. 花瓣轮廓解析化：沿半径由宽到尖的优雅收窄（借鉴 iq 的 pow(h,r) 衰减），尖端更圆润
+      float contour = pow(1.0 - v, 0.30) * (0.72 + 0.28 * v);
+      widthProfile *= 0.72 + 0.28 * contour;
+      float tipTaper = 1.0 - 0.13 * pow(v, 2.4);
+      widthProfile *= tipTaper;
       float halfWidth = mix(0.54, 0.22, uRing) * widthProfile * wide;
       halfWidth *= 0.95 + 0.08 * cos(uSeed * 23.0);
       halfWidth *= mix(0.62 + 0.08 * uRing, 1.0, localOpen);
@@ -139,6 +144,10 @@ window.LotusShaders = {
       z += 0.02 * sin(u * 4.0 + uSeed * 6.28318) * sin(3.14159 * v) * mix(0.3, 1.0, localOpen);
 
       float angle = uAngle + 0.012 * petalPhase * (1.0 - 0.45 * uRing);
+      // B. 多层相位错位（借鉴 SDF 莲花的旋转分层）：每层花瓣带不同的旋转相位，
+      //    随开合轻微转动，让各层错开、强化层叠与纵深
+      float layerPhase = uRing * 0.30 * sin(uTime * 0.261799 + uRing * 5.0 + 0.7);
+      angle += layerPhase * mix(0.3, 1.0, localOpen) * (0.5 + 0.5 * sin(uSeed * 9.0));
       vec3 forward = vec3(cos(angle), sin(angle), 0.0);
       vec3 side = vec3(-sin(angle), cos(angle), 0.0);
       vec3 world = forward * radial + side * (u * halfWidth);
